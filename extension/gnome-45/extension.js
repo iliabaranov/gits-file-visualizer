@@ -155,7 +155,8 @@ function currentMonitors() {
 class RendererProcess {
     constructor(onExit) {
         this._onExit = onExit;
-        this._x11 = !Meta.is_wayland_compositor();
+        // GNOME 49+ dropped Meta.is_wayland_compositor() along with the X11 session.
+        this._x11 = Meta.is_wayland_compositor ? !Meta.is_wayland_compositor() : false;
         this._pid = 0;
         this._client = null;
         this._proc = null;
@@ -182,6 +183,10 @@ class RendererProcess {
         if (this._x11) {
             launcher.unsetenv('WAYLAND_DISPLAY');
             proc = launcher.spawnv(argv);
+        } else if (Meta.WaylandClient.new_subprocess) {
+            // GNOME 47+: the client spawns its own subprocess.
+            this._client = Meta.WaylandClient.new_subprocess(global.context, launcher, argv);
+            proc = this._client.get_subprocess();
         } else {
             this._client = Meta.WaylandClient.new(global.context, launcher);
             proc = this._client.spawnv(global.display, argv);
@@ -215,12 +220,19 @@ class RendererProcess {
         }
     }
 
+    // GNOME 47+ moved these from Meta.WaylandClient to Meta.Window.
     hideFromWindowList(window) {
-        this._client?.hide_from_window_list(window);
+        if (window.hide_from_window_list)
+            window.hide_from_window_list();
+        else
+            this._client?.hide_from_window_list(window);
     }
 
     showInWindowList(window) {
-        this._client?.show_in_window_list(window);
+        if (window.show_in_window_list)
+            window.show_in_window_list();
+        else
+            this._client?.show_in_window_list(window);
     }
 
     get x11() {
@@ -894,7 +906,12 @@ class Wallpaper {
         const ext = this;
         shield._activateFade = function (lightbox, time) {
             if (lightbox === this._shortLightbox && ext._enabled && ext._lockLive() && !ext._idleLongEnough()) {
-                this._completeLockScreenShown();
+                // What the short lightbox would do once fully dark (GNOME 47+
+                // has no _completeLockScreenShown).
+                if (this._completeLockScreenShown)
+                    this._completeLockScreenShown();
+                else
+                    this._setActive(true);
                 return;
             }
             orig.call(this, lightbox, time);

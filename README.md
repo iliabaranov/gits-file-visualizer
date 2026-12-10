@@ -29,7 +29,8 @@ Design: [docs/DESIGN.md](docs/DESIGN.md).
   24.04; GNOME 46 tested in the headless sandbox). A GNOME Shell
   extension starts the renderer and shows it as the background on every
   monitor, including the overview and workspace switching, and pauses monitors
-  that are covered. GNOME 47+ (Ubuntu 26.04) is untested. Both Wayland and X11
+  that are covered. GNOME 50 (Ubuntu 26.04) works with the same extension
+  (wallpaper and live lock screen tested in the headless sandbox); 47–49 are untested. Both Wayland and X11
   sessions work (on GNOME 45+; the GNOME 42 extension is Wayland-tested).
 
 ## Build and run
