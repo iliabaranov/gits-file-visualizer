@@ -35,12 +35,15 @@ Design: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Build and run
 
-Only [rustup](https://rustup.rs) is needed; `rust-toolchain.toml` pins the
-compiler, and rustup installs it automatically. No system `-dev` packages are
-required. At runtime the binary loads the GPU driver (Vulkan) and
-Wayland/X11 libraries that every Ubuntu desktop already has.
+Building needs [rustup](https://rustup.rs) and a C compiler and linker, which
+Rust uses to link (`sudo apt install build-essential`; a fresh Ubuntu does not
+have one). `rust-toolchain.toml` pins the compiler, and rustup installs it
+automatically. No system `-dev` packages are required. At runtime the binary
+loads the GPU driver (Vulkan) and Wayland/X11 libraries that every Ubuntu
+desktop already has. Without a toolchain, use the prebuilt bundle instead (see
+"On another machine without building").
 
-### As your wallpaper (Ubuntu 22.04 / GNOME 42, Ubuntu 24.04 / GNOME 46)
+### As your wallpaper (Ubuntu 22.04 / GNOME 42, 24.04 / GNOME 46, 26.04 / GNOME 50)
 
 ```sh
 tools/install-user.sh              # build; install to ~/.local; start the collector service
