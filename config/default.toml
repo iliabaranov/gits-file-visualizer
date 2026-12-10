@@ -195,8 +195,10 @@ integrated_render_scale = 0.6
 integrated_max_megapixels = 1.2
 # false: the window itself is small and GNOME scales it up (least memory
 # bandwidth, but text is blurry). true: the window is native size, only the
-# tower is drawn at the two values above, and text stays sharp.
-integrated_native_window = false
+# tower is drawn at the two values above, and text stays sharp. "auto": true on
+# screens too large for the small window (with the defaults, above about
+# 1920x1200: high-DPI laptops, 1440p, 4K), false on smaller ones.
+integrated_native_window = "auto"
 
 [privacy]
 text                   = "paths"   # labels show: paths | dirs (folder names only) | glyphs (hex codes) | none

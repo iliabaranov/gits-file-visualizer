@@ -169,7 +169,7 @@ pub struct Options {
 /// with text at full resolution. On an integrated GPU the window itself is
 /// small and GNOME scales it up, which saves the most memory bandwidth.
 pub fn wallpaper_size(width: u32, height: u32, perf: &Performance, integrated: bool) -> (u32, u32) {
-    if !integrated || perf.integrated_native_window {
+    if !integrated || perf.native_window(width, height) {
         return (width, height);
     }
     let (scale, max_megapixels) = perf.resolution(true);
@@ -179,23 +179,25 @@ pub fn wallpaper_size(width: u32, height: u32, perf: &Performance, integrated: b
 }
 
 /// `scene_scale` with the monitor's own `render_scale`, if it has one.
-pub fn monitor_scale(cfg: &Config, connector: &str, wallpaper: bool, integrated: bool) -> (f32, f32) {
-    let (scale, mp) = scene_scale(&cfg.performance, wallpaper, integrated);
-    match cfg.monitor(connector).render_scale {
-        Some(s) if !small_window(&cfg.performance, wallpaper, integrated) => (s.clamp(0.2, 1.0), mp),
+pub fn monitor_scale(cfg: &Config, spec: &OutputSpec, wallpaper: bool, integrated: bool) -> (f32, f32) {
+    let small = small_window(&cfg.performance, spec.width, spec.height, wallpaper, integrated);
+    let (scale, mp) = scene_scale(&cfg.performance, spec.width, spec.height, wallpaper, integrated);
+    match cfg.monitor(&spec.name).render_scale {
+        Some(s) if !small => (s.clamp(0.2, 1.0), mp),
         _ => (scale, mp),
     }
 }
 
-/// Scene resolution (scale, megapixel cap) relative to a view's window.
-pub fn scene_scale(perf: &Performance, wallpaper: bool, integrated: bool) -> (f32, f32) {
+/// Scene resolution (scale, megapixel cap) relative to the window of a
+/// `width`×`height` monitor.
+pub fn scene_scale(perf: &Performance, width: u32, height: u32, wallpaper: bool, integrated: bool) -> (f32, f32) {
     // Integrated wallpaper windows are already small (see wallpaper_size).
-    if small_window(perf, wallpaper, integrated) { (1.0, f32::INFINITY) } else { perf.resolution(integrated) }
+    if small_window(perf, width, height, wallpaper, integrated) { (1.0, f32::INFINITY) } else { perf.resolution(integrated) }
 }
 
 /// True when the wallpaper window itself is drawn small and scaled up by the compositor.
-fn small_window(perf: &Performance, wallpaper: bool, integrated: bool) -> bool {
-    wallpaper && integrated && !perf.integrated_native_window
+fn small_window(perf: &Performance, width: u32, height: u32, wallpaper: bool, integrated: bool) -> bool {
+    wallpaper && integrated && !perf.native_window(width, height)
 }
 
 /// The monitor that gets the system readout with `show = "main"`: the largest
@@ -391,8 +393,8 @@ impl App {
     }
 
     /// Scene render scale for a view.
-    fn render_scale(&self, integrated: bool, connector: &str) -> (f32, f32) {
-        monitor_scale(&self.cfg, connector, self.opts.wallpaper, integrated)
+    fn render_scale(&self, integrated: bool, spec: &OutputSpec) -> (f32, f32) {
+        monitor_scale(&self.cfg, spec, self.opts.wallpaper, integrated)
     }
 
     /// Whether drawing stops: screen locked, or unplugged with `pause_on_battery`.
@@ -483,7 +485,7 @@ impl App {
         let mut outputs = Vec::new();
         let compositions = self.compositions();
         for ((spec, window, surface), composition) in windows.into_iter().zip(compositions) {
-            let (scale, max_mp) = self.render_scale(integrated, &spec.name);
+            let (scale, max_mp) = self.render_scale(integrated, &spec);
             log::info!("{}: composition {composition:?}", spec.name);
             if self.opts.wallpaper && integrated == want_discrete {
                 // The GPU differs from the one the window was sized for.
@@ -607,7 +609,7 @@ impl App {
                     s.renderer.sysmon = Some(crate::sysmon::SysMon::start(s.gpu.adapter.get_info().vendor, self.cfg.system_monitor.disk));
                 }
                 for o in &mut s.outputs {
-                    let (scale, max_mp) = monitor_scale(&self.cfg, &o.spec.name, self.opts.wallpaper, s.integrated);
+                    let (scale, max_mp) = monitor_scale(&self.cfg, &o.spec, self.opts.wallpaper, s.integrated);
                     o.view.invalidate_background();
                     s.renderer.resize(&mut o.view, o.surface_cfg.width, o.surface_cfg.height, scale, max_mp);
                 }
@@ -832,7 +834,7 @@ impl ApplicationHandler<Control> for App {
                     o.surface_cfg.height = size.height;
                     o.surface.configure(&s.gpu.device, &o.surface_cfg);
                     o.drawn = false;
-                    let (scale, max_mp) = monitor_scale(&cfg, &o.spec.name, wallpaper, s.integrated);
+                    let (scale, max_mp) = monitor_scale(&cfg, &o.spec, wallpaper, s.integrated);
                     s.renderer.resize(&mut o.view, size.width, size.height, scale, max_mp);
                     o.view.invalidate_background();
                     o.window.request_redraw();
