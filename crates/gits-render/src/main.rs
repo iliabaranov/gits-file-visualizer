@@ -133,9 +133,11 @@ fn main() -> Result<()> {
         .init();
     let cli = Cli::parse();
 
-    let config_path = cli.config.clone().or_else(|| Config::user_path().filter(|p| p.exists()));
+    // Kept even when the file does not exist yet, so the window and wallpaper
+    // pick it up once it is created (a missing file means the defaults).
+    let config_path = cli.config.clone().or_else(Config::user_path);
     let mut cfg = Config::load(config_path.as_deref())?;
-    if let Some(p) = &config_path {
+    if let Some(p) = config_path.as_ref().filter(|p| p.exists()) {
         log::info!("config: {} (merged over defaults)", p.display());
     }
     // Before any thread exists (it sets an environment variable).
