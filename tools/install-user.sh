@@ -47,9 +47,32 @@ else
   EXT_SRC=extension/gnome-42
 fi
 
+if [[ -n "$major" ]]; then
+  # GNOME refuses an extension whose metadata does not list its version, silently.
+  newest=$(grep -o '"[0-9][0-9]*"' "$EXT_SRC/metadata.json" | tr -d '"' | sort -n | tail -1)
+  if [[ -n "$newest" ]] && (( major > newest )); then
+    echo "warning: GNOME $major is newer than this extension supports ($newest); GNOME will not load it."
+    echo "         Look for a newer release: https://github.com/iliabaranov/gits-file-visualizer/releases"
+  fi
+fi
+
+BUNDLE_URL=https://github.com/iliabaranov/gits-file-visualizer/releases/latest/download/gits-file-visualizer-linux-x86_64.tar.gz
 if [[ -x bin/gits-render && -x bin/gits-collector ]]; then
   SRC=bin   # prebuilt bundle
 else
+  # A rustup installed in this session is not on PATH until a new shell.
+  [[ -x "$HOME/.cargo/bin/cargo" ]] && PATH="$HOME/.cargo/bin:$PATH"
+  missing=()
+  command -v cargo >/dev/null || missing+=("Rust (rustup): curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh")
+  command -v cc >/dev/null || missing+=("a C compiler and linker: sudo apt install build-essential")
+  if (( ${#missing[@]} )); then
+    echo "Building from source needs:" >&2
+    printf '  - %s\n' "${missing[@]}" >&2
+    echo "Or install the prebuilt bundle instead, no build tools needed:" >&2
+    echo "  curl -LO $BUNDLE_URL" >&2
+    echo "  tar xzf gits-file-visualizer-linux-x86_64.tar.gz && gits-file-visualizer/install.sh" >&2
+    exit 1
+  fi
   # Lowest CPU priority, so the desktop stays responsive while it compiles.
   nice -n 19 cargo build --release --locked -p gits-collector -p gits-render
   SRC=target/release
