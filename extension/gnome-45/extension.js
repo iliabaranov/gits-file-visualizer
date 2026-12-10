@@ -63,18 +63,18 @@ function parseDuration(text) {
     return parseFloat(m[1]) * unit;
 }
 
-/* The [screensaver] section of the renderer's config (the extension reads only
- * this; the renderer validates the rest). */
-function readScreensaverConfig() {
-    const cfg = {...SCREENSAVER_DEFAULT};
+/* `key = value` pairs of one [section] of the renderer's config, as strings
+ * (the extension reads only a few keys; the renderer validates the rest). */
+function readConfigSection(name) {
+    const out = {};
     let text;
     try {
         const [ok, bytes] = GLib.file_get_contents(CONFIG_PATH);
         if (!ok)
-            return cfg;
+            return out;
         text = new TextDecoder().decode(bytes);
     } catch (e) {
-        return cfg;
+        return out;
     }
     let section = '';
     for (const raw of text.split('\n')) {
@@ -84,17 +84,22 @@ function readScreensaverConfig() {
             section = sec[1].trim();
             continue;
         }
-        if (section !== 'screensaver')
+        if (section !== name)
             continue;
         const kv = /^([A-Za-z_]+)\s*=\s*(.+)$/.exec(line);
-        if (!kv)
-            continue;
-        const value = kv[2].trim().replace(/^"(.*)"$/, '$1');
-        if (kv[1] === 'enabled')
-            cfg.enabled = value === 'true';
-        else if (kv[1] === 'after')
-            cfg.after = parseDuration(value) ?? cfg.after;
+        if (kv)
+            out[kv[1]] = kv[2].trim().replace(/^"(.*)"$/, '$1');
     }
+    return out;
+}
+
+function readScreensaverConfig() {
+    const cfg = {...SCREENSAVER_DEFAULT};
+    const kv = readConfigSection('screensaver');
+    if ('enabled' in kv)
+        cfg.enabled = kv.enabled === 'true';
+    if ('after' in kv)
+        cfg.after = parseDuration(kv.after) ?? cfg.after;
     return cfg;
 }
 
@@ -982,7 +987,7 @@ class Wallpaper {
     }
 
     /* `[lock_screen]` settings, as the renderer left them (write_lock_info in app.rs). */
-    _lockSettings() {
+    _lockInfo() {
         const fallback = {live: false, blur: 0, dim: 0.7};
         try {
             const path = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'gits-file-visualizer', 'lock-screen.json']);
@@ -995,6 +1000,17 @@ class Wallpaper {
         } catch (e) {
             return fallback;
         }
+    }
+
+    /* `[lock_screen]` settings. `live` comes from the config file when it sets
+     * it: the renderer only writes lock-screen.json once it is up, so a lock
+     * soon after it (re)starts would otherwise find no file or a stale one. */
+    _lockSettings() {
+        const s = this._lockInfo();
+        const live = readConfigSection('lock_screen').live;
+        if (live === 'true' || live === 'false')
+            s.live = live === 'true';
+        return s;
     }
 
     /* GNOME blurs and darkens the lock screen background heavily; with a live lock
