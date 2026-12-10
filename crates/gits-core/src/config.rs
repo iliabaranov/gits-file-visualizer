@@ -245,7 +245,32 @@ pub struct Performance {
     /// Integrated GPU: keep the wallpaper window at the monitor's size and draw
     /// only the tower at the integrated scale (text stays sharp), instead of
     /// drawing everything small and letting GNOME scale it up.
-    pub integrated_native_window: bool,
+    pub integrated_native_window: NativeWindow,
+}
+
+/// `integrated_native_window`: `true`, `false` or `"auto"`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeWindow {
+    Off,
+    On,
+    /// On for screens too large for the small window's budget (see `Performance::native_window`).
+    Auto,
+}
+
+impl<'de> Deserialize<'de> for NativeWindow {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Raw {
+            Bool(bool),
+            Str(String),
+        }
+        match Raw::deserialize(d)? {
+            Raw::Bool(b) => Ok(if b { NativeWindow::On } else { NativeWindow::Off }),
+            Raw::Str(s) if s == "auto" => Ok(NativeWindow::Auto),
+            Raw::Str(s) => Err(serde::de::Error::custom(format!("expected true, false or \"auto\", got \"{s}\""))),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -328,6 +353,22 @@ impl Performance {
             "discrete" => true,
             "integrated" => false,
             _ => !on_battery,
+        }
+    }
+
+    /// Integrated GPU: whether a `width`×`height` monitor's wallpaper window is
+    /// kept at its full size. "auto": when the screen is too large for the small
+    /// window's budget, i.e. `integrated_max_megapixels` would shrink it below
+    /// `integrated_render_scale` (above about 1920x1200 with the defaults), where
+    /// GNOME's upscaling makes text blurry.
+    pub fn native_window(&self, width: u32, height: u32) -> bool {
+        match self.integrated_native_window {
+            NativeWindow::On => true,
+            NativeWindow::Off => false,
+            NativeWindow::Auto => {
+                let (scale, max_mp) = self.resolution(true);
+                width as f32 * height as f32 * scale * scale > max_mp * 1.0e6
+            }
         }
     }
 
@@ -441,6 +482,22 @@ mod tests {
         let c = Config::default();
         assert_eq!(c.performance.fps, 60);
         assert!((c.events.write.decay.0 - 900.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn native_window_auto_is_for_large_screens() {
+        let auto = Config::default().performance;
+        assert_eq!(auto.integrated_native_window, NativeWindow::Auto);
+        assert!(!auto.native_window(1920, 1080));
+        assert!(!auto.native_window(1920, 1200));
+        assert!(auto.native_window(2560, 1600));
+        assert!(auto.native_window(2880, 1920));
+        assert!(auto.native_window(3840, 2160));
+        let on = Config::from_user_toml("[performance]\nintegrated_native_window = true\n").unwrap().performance;
+        assert!(on.native_window(1920, 1080));
+        let off = Config::from_user_toml("[performance]\nintegrated_native_window = false\n").unwrap().performance;
+        assert!(!off.native_window(3840, 2160));
+        assert!(Config::from_user_toml("[performance]\nintegrated_native_window = \"yes\"\n").is_err());
     }
 
     #[test]

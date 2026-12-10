@@ -173,11 +173,14 @@ frame on an RTX 2060, default = 1.46 ms in total:
 | `shell_cache` | true | false | (costs +0.3 ms) | slightly sharper drum |
 | `dither` | true | false | ~0.07 ms | banding in dark gradients |
 
-On an integrated GPU (no discrete one, or on battery) the default draws the whole
-wallpaper, text included, in a small window that GNOME scales up, which is soft.
-For a sharp result set `integrated_native_window = true`: the window stays at the
-monitor's size, text stays crisp, and only the tower is drawn at
-`integrated_render_scale`. Frame rate is then the main lever on GPU load
+On an integrated GPU (no discrete one, or on battery) a small screen (up to
+about 1920x1200) gets the whole wallpaper, text included, drawn in a small
+window that GNOME scales up, which is soft but saves the most memory bandwidth.
+Larger screens (high-DPI laptops, 1440p, 4K) would be scaled up so far that text
+blurs, so there the window stays at the monitor's size, text stays crisp, and
+only the tower is drawn at `integrated_render_scale`
+(`integrated_native_window = "auto"`; `true` or `false` picks one for every
+screen). Frame rate is then the main lever on GPU load
 (Radeon 780M, 2560x1600, renderer process only: 15 fps 7-10%, 20 fps 10-13%,
 30 fps 13-16%, 60 fps 25%). `pause_on_battery = true` draws nothing while
 unplugged.

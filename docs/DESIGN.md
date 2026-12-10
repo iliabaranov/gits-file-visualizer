@@ -490,7 +490,9 @@ Sections: `palette`, `events.{read,write,create,delete}`, `age`, `calm`,
   readout itself has nothing personal. While measuring, a slow gold sweep
   (9 s per turn) passes over the previous result.
 - `[performance] integrated_native_window` and `pause_on_battery` (see README,
-  quality knobs); the power source is checked every 5 s.
+  quality knobs); the power source is checked every 5 s. Since 0.3.0
+  `integrated_native_window` defaults to `"auto"`: native-size windows on screens
+  too large for `integrated_max_megapixels` at `integrated_render_scale`.
 
 ### M2 — done for GNOME 42–44 (2026-09-27)
 

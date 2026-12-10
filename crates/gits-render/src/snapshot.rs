@@ -292,7 +292,7 @@ pub fn loadtest(cfg: Config, outputs: Vec<(u32, u32)>, seconds: f64, collector: 
     let mut outs = vec![];
     for (i, (&(w, h), comp)) in outputs.iter().zip(comps).enumerate() {
         let size = crate::app::wallpaper_size(w, h, &cfg.performance, g.is_integrated());
-        let (sc, mp) = crate::app::scene_scale(&cfg.performance, true, g.is_integrated());
+        let (sc, mp) = crate::app::scene_scale(&cfg.performance, w, h, true, g.is_integrated());
         let mut view = renderer.new_view();
         renderer.resize(&mut view, size.0, size.1, sc, mp);
         view.system_monitor = match cfg.system_monitor.show.as_str() {
