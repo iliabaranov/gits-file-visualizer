@@ -348,13 +348,13 @@ Unknown keys are rejected, so typos surface immediately.
 | `extension/gnome-42` | GNOME Shell 42–44 extension (wallpaper embedding) |
 | `extension/gnome-45` | GNOME Shell 45+ extension (ES modules; Wayland and X11, screensaver, lit lock screen) |
 | `packaging/systemd`, `packaging/icons` | User service for the collector; icon of the restart tool |
-| `tools/` | `install-user.sh` (per-user install), `install-shortcut.sh` + `restart.sh` (`gits-restart`), `make-bundle.sh` (prebuilt bundle), `display-layout.py`, `stress.py`, `sandbox-shell.sh` (isolated test shell), `make-fonts.sh` |
+| `tools/` | `install-user.sh` (per-user install), `install-shortcut.sh` + `restart.sh` (`gits-restart`), `make-bundle.sh` (prebuilt bundle), `display-layout.py`, `stress.py`, `sandbox-shell.sh` (isolated test shell), `check-gnome-api.sh` (the extension against the installed GNOME), `make-fonts.sh` |
 | `assets/fonts` | Bundled font subsets + licenses (compiled in; see `tools/make-fonts.sh`) |
 | `docs/DESIGN.md` | Design, decisions, milestones |
 | `docs/release-notes` | Notes published with each GitHub release |
 | `docs/media` | The README's screen recording |
 | `docs/ref` | Low-res reference frames from the film (look-dev only) |
-| `.github` | CI (build/test on Ubuntu 22.04 + 24.04, lint), security checks, Dependabot, releases |
+| `.github` | CI (build/test on Ubuntu 22.04, 24.04 + 26.04, GNOME API check, lint), security checks, Dependabot, releases |
 
 ## Portability
 

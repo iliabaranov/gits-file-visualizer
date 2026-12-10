@@ -1,5 +1,6 @@
-# Build, test and lint on the Ubuntu releases the project targets (22.04 and
-# 24.04), and check the GNOME extensions and shell scripts parse.
+# Build, test and lint on the Ubuntu releases the project targets (22.04, 24.04
+# and 26.04), check the GNOME extensions and shell scripts parse, and check the
+# GNOME 45+ extension against each release's GNOME Shell API.
 name: CI
 
 on:
@@ -25,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,3 +61,20 @@ jobs:
         run: gjs tools/check-extension.js extension/gnome-42/extension.js extension/gnome-45/extension.js
       - name: shell scripts parse
         run: for f in tools/*.sh; do bash -n "$f"; done
+
+  # GNOME 46 (24.04) and 50 (26.04): every Mutter API and shell internal the
+  # extension uses, in the form that GNOME has. Catches breakage that the syntax
+  # check cannot (GNOME 47+ removed four of them).
+  gnome-api:
+    name: GNOME API (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnome-shell gjs libglib2.0-bin
+      - run: tools/check-gnome-api.sh
