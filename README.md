@@ -25,13 +25,13 @@ Design: [docs/DESIGN.md](docs/DESIGN.md).
   work session, used for look-dev and reproducible snapshots.
 - **M1 (real data) — done.** `gits-collector` scans your home folder, watches
   it for changes and streams them to the renderer.
-- **M2 (wallpaper) — done for GNOME 42–44 and 45–46** (Ubuntu 22.04 and
-  24.04; GNOME 46 tested in the headless sandbox). A GNOME Shell
-  extension starts the renderer and shows it as the background on every
+- **M2 (wallpaper) — done for GNOME 42–44, 45–46 and 50** (Ubuntu 22.04,
+  24.04 and 26.04; GNOME 46 and 50 tested in the headless sandbox). A GNOME
+  Shell extension starts the renderer and shows it as the background on every
   monitor, including the overview and workspace switching, and pauses monitors
-  that are covered. GNOME 50 (Ubuntu 26.04) works with the same extension
-  (wallpaper and live lock screen tested in the headless sandbox); 47–49 are untested. Both Wayland and X11
-  sessions work (on GNOME 45+; the GNOME 42 extension is Wayland-tested).
+  that are covered. GNOME 47–49 are untested. Both Wayland and X11 sessions
+  work (on GNOME 45–48; GNOME 49+ has no X11 session; the GNOME 42 extension is
+  Wayland-tested).
 
 ## Build and run
 
