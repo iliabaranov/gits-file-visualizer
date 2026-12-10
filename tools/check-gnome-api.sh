@@ -35,8 +35,11 @@ gjs -c "
 imports.gi.versions.Meta = '$ver';
 imports.gi.versions.Clutter = '$ver';
 const GIRepository = imports.gi.GIRepository;
-const repo = GIRepository.Repository.dup_default ? GIRepository.Repository.dup_default() : GIRepository.Repository.get_default();
-repo.prepend_search_path('$(dirname "$typelib")');
+// GIRepository 3 (GNOME 49+): a method of the default repository; 2: a static function.
+if (GIRepository.Repository.dup_default)
+    GIRepository.Repository.dup_default().prepend_search_path('$(dirname "$typelib")');
+else
+    GIRepository.Repository.prepend_search_path('$(dirname "$typelib")');
 const {Meta, GLib, GObject} = imports.gi;
 const read = f => new TextDecoder().decode(GLib.file_get_contents('$js/' + f + '.js')[1]);
 let failed = false;
