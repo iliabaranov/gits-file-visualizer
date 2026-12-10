@@ -248,13 +248,7 @@ impl Readers {
     fn new(vendor: u32) -> Self {
         let gpu = match vendor {
             0x10de => nvml::Nvml::load().map(Gpu::Nvml),
-            0x8086 => drm_card(0x8086).and_then(|card| {
-                ["gt/gt0/rc6_residency_ms", "power/rc6_residency_ms"]
-                    .iter()
-                    .map(|p| card.join(p))
-                    .find(|p| p.exists())
-                    .map(|path| Gpu::IntelRc6 { path, prev: None })
-            }),
+            0x8086 => drm_card(0x8086).and_then(|card| intel_idle_counter(&card)).map(|path| Gpu::IntelRc6 { path, prev: None }),
             0x1002 => drm_card(0x1002).map(|card| {
                 let hwmon = std::fs::read_dir(card.join("device/hwmon")).ok().and_then(|mut d| d.next()).and_then(|e| e.ok());
                 Gpu::Amd {
@@ -326,6 +320,17 @@ fn read_u64(p: &Path) -> Option<u64> {
 
 fn read_str(p: &Path) -> String {
     std::fs::read_to_string(p).map(|s| s.trim().to_string()).unwrap_or_default()
+}
+
+/// Intel's render-engine sleep counter (milliseconds in RC6) under a
+/// /sys/class/drm/cardN: i915 keeps it under gt/ (or power/ on older kernels);
+/// xe, the driver for Lunar Lake, Battlemage, Panther Lake and newer, under the
+/// PCI device's tile0/gt0 (gt0 is the render GT, gt1 the media GT).
+fn intel_idle_counter(card: &Path) -> Option<PathBuf> {
+    ["gt/gt0/rc6_residency_ms", "power/rc6_residency_ms", "device/tile0/gt0/gtidle/idle_residency_ms"]
+        .iter()
+        .map(|p| card.join(p))
+        .find(|p| p.exists())
 }
 
 /// The first /sys/class/drm/cardN of a PCI vendor.
@@ -486,5 +491,22 @@ mod tests {
         assert_eq!(power_text(&s), "14.2 W  BAT 76%");
         let s = Sample { ac: Some(true), battery: Some(100.0), gpu_w: Some(22.4), ..Default::default() };
         assert_eq!(power_text(&s), "AC  GPU 22 W");
+    }
+
+    #[test]
+    fn finds_intel_idle_counter() {
+        let root = std::env::temp_dir().join(format!("gits-sysmon-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (i915, xe, none) = (root.join("card0"), root.join("card1"), root.join("card2"));
+        for (card, rel) in [(&i915, "gt/gt0/rc6_residency_ms"), (&xe, "device/tile0/gt0/gtidle/idle_residency_ms")] {
+            let p = card.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(&p, "1234\n").unwrap();
+        }
+        std::fs::create_dir_all(&none).unwrap();
+        assert_eq!(intel_idle_counter(&i915), Some(i915.join("gt/gt0/rc6_residency_ms")));
+        assert_eq!(intel_idle_counter(&xe), Some(xe.join("device/tile0/gt0/gtidle/idle_residency_ms")));
+        assert_eq!(intel_idle_counter(&none), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
